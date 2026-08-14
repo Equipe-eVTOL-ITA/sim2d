@@ -63,6 +63,29 @@ ela quebra**.
 Sai com código diferente de zero se alguma execução falhar, então serve de portão
 de CI sem ninguém ter de ler a tabela.
 
+### O piso já medido
+
+`lotes/travessia_reta.yaml`, com a missão de referência em **malha aberta** (não
+lê o LIDAR, não corrige nada), no mapa preliminar:
+
+| deriva | sucesso | onde falhou |
+|---|---|---|
+| 0 | 3/3 | — |
+| 0,01 m/m | 2/3 | `corredor_1` |
+| 0,02 m/m | 0/3 | `corredor_1` (3×) |
+| 0,05 m/m | 0/3 | `estrangulamento_1`, `salao` |
+
+**A malha aberta quebra entre 1 e 2 cm por metro percorrido.** E quebra com
+apenas **7 cm** de erro de localização acumulado — porque uma janela de 60 cm
+com um drone de 40 cm deixa 10 cm de folga por lado, e o percurso tem 10 m.
+
+As colisões se concentram no `corredor_1`, a quarta travessia, ~6,5 m adentro:
+é onde o erro acumulado alcança a folga pela primeira vez.
+
+Isto é o **piso**, não a meta. É contra estes números que a navegação por LIDAR
+tem de ser comparada — se ela não subir a coluna de 0,02 m/m para perto de 100%,
+não está pagando o próprio custo.
+
 ## Por que a odometria pode mentir
 
 Se o simulador publicasse odometria perfeita, a missão acertaria sempre e o teste

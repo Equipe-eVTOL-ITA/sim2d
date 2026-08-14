@@ -235,7 +235,7 @@ class Mundo:
     @property
     def chegou(self) -> bool:
         """
-        A VERDADE entrou no circulo do alvo.
+        Diz se a VERDADE entrou no circulo do alvo.
 
         Deliberadamente contra a verdade e nao contra a estimada: uma missao que
         derivou e acredita ter chegado nao chegou. Julgar pela estimada faria a

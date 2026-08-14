@@ -67,8 +67,10 @@ def test_velocidade_e_limitada():
 
 def test_guinada_toma_o_caminho_curto():
     """
-    De -170 para +170 graus o caminho curto sao 20 graus cruzando +-pi, e nao
-    340 no sentido oposto.
+    A guinada toma o caminho curto.
+
+    De -170 para +170 graus sao 20 graus cruzando +-pi, e nao 340 no sentido
+    oposto.
 
     O passo de guinada e pequeno de proposito: com um passo grande o drone
     chegaria ao alvo de uma vez e o teste nao distinguiria os dois caminhos.
@@ -127,8 +129,10 @@ def test_com_deriva_o_erro_cresce_com_a_distancia():
 
 def test_a_deriva_tem_direcao_fixa_e_nao_se_cancela():
     """
-    Deriva que sorteia direcao a cada passo se anula na media -- e nao testa
-    nada. Odometria real erra de forma sistematica.
+    A deriva tem direcao fixa por execucao.
+
+    Uma que sorteasse direcao a cada passo se anularia na media -- e nao
+    testaria nada. Odometria real erra de forma sistematica.
     """
     m = mundo(Config(deriva_por_metro=0.05, semente=3))
     m.armado = True
@@ -169,9 +173,10 @@ def test_a_deriva_desloca_o_drone_e_nao_so_a_leitura():
 
 def test_a_verdade_e_que_alimenta_o_lidar():
     """
-    O LIDAR enxerga o MUNDO, nao a estimativa. Se ele fosse alimentado pela
-    odometria, a deriva ficaria invisivel para a missao -- e o simulador
-    estaria escondendo exatamente o que deveria expor.
+    O LIDAR enxerga o MUNDO, e nao a estimativa.
+
+    Se ele fosse alimentado pela odometria, a deriva ficaria invisivel para a
+    missao -- e o simulador estaria escondendo exatamente o que deveria expor.
     """
     m = mundo(Config(deriva_por_metro=0.5, semente=5), lado=4.0)
     m.armado = True
@@ -282,9 +287,11 @@ def test_o_veredito_e_dado_pela_verdade_e_nao_pela_estimada():
 
 def test_o_scan_e_relativo_ao_corpo():
     """
-    Os angulos do scan sao do CORPO, como num LIDAR montado no drone. Somar a
-    guinada e responsabilidade de quem consome -- e esquecer disso e uma das
-    formas mais faceis de a centralizacao dar numeros plausiveis e errados.
+    Os angulos do scan sao do CORPO, como num LIDAR montado no drone.
+
+    Somar a guinada e responsabilidade de quem consome -- e esquecer disso e
+    uma das formas mais faceis de a centralizacao dar numeros plausiveis e
+    errados.
     """
     m = mundo(Config(lidar_ruido=0.0, semente=1))
     m.verdade.yaw = math.pi / 2          # apontado para leste
