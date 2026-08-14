@@ -116,3 +116,20 @@ qrcodes:
   C: {comodo: 4, parede: norte, offset: 0.40}
   D: {comodo: 5, parede: leste, offset: 1.40}
   E: {comodo: 6, parede: leste, offset: 1.00}
+
+# A ROTA, do edital: a sequencia de comodos e por qual parede se sai de cada um.
+#
+# Mora aqui, e nao no codigo da missao, pelo mesmo motivo das paredes: se a
+# missao tivesse a propria copia, ela poderia percorrer uma casa e o simulador
+# desenhar outra.
+#
+# O `casa.hpp` valida esta lista na carga -- cada saida precisa ter janela, e
+# precisa dar no comodo do passo seguinte. Uma rota errada vira erro ao abrir o
+# arquivo, e nao um drone indo com confianca contra uma parede.
+rota:
+  - {comodo: 0, saida: sul}      # entrada  -> salao
+  - {comodo: 2, saida: leste}    # salao    -> estrangulamento_1
+  - {comodo: 3, saida: norte}    # estr_1   -> estrangulamento_2
+  - {comodo: 4, saida: leste}    # estr_2   -> corredor_1
+  - {comodo: 5, saida: leste}    # corr_1   -> corredor_2
+  - {comodo: 6, saida: norte}    # corr_2   -> FORA (seta azul)
