@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>sim2d</name>
+  <version>0.1.0</version>
+  <description>
+    Simulador 2D que se faz passar pelo PX4: recebe trajectory_setpoint, publica
+    vehicle_odometry e um LaserScan por ray casting num mapa de paredes. Permite
+    rodar o binario real de uma missao sem alteracao nenhuma.
+  </description>
+  <maintainer email="angelo.marconi.pavan@gmail.com">Equipe eVTOL ITA</maintainer>
+  <license>MIT</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>px4_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+
+  <!-- NAO declarar numpy/matplotlib aqui: nao sao chaves do rosdep. As versoes
+       vem do env/<perfil>.yaml, como o resto do pip do workspace. -->
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
