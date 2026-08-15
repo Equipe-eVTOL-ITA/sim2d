@@ -32,6 +32,7 @@ setup(
             'sim2d = sim2d.no:main',
             'lote = sim2d.lote:main',
             'missao_reta = sim2d.missao_reta:main',
+            'gerar_sdf = sim2d.sdf:main',
         ],
     },
 )
