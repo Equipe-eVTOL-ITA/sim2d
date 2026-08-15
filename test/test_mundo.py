@@ -215,6 +215,47 @@ def test_passar_pela_janela_nao_e_colisao():
     assert m.verdade.x == pytest.approx(4.5, abs=0.05)
 
 
+def test_o_drone_que_nao_cabe_no_vao_bate_no_batente():
+    """
+    O defeito que fazia o simulador ser otimista.
+
+    A primeira versao media colisao com 16 raios. Raio nao enxerga QUINA: o
+    perpendicular a uma parede com vao passa direto pelo vao, e os vizinhos
+    batem longe. O batente nao era medido por nenhum deles.
+
+    O raio de 0,32 nao e arbitrario: e onde as duas implementacoes DISCORDAM.
+    Contra um vao de 0,60 m -- meio vao de 0,30 --, ele interfere 2 cm de cada
+    lado. Os 16 raios deixam passar; a distancia ponto-segmento acusa. Medido:
+    a faixa de discordancia vai de 0,30 a 0,32, e de 0,33 em diante ate os raios
+    acusam.
+
+    Dois centimetros parecem pouco, mas as folgas desta fase sao de dez. E
+    otimista e o pior sentido para um detector de colisao errar, porque o numero
+    que sai dele e usado para decidir se a fase e possivel.
+    """
+    janelas = {"norte": Janela(offset=2.0, largura=0.60)}
+    m = Mundo(sala(4.0, janelas), Config(raio_drone=0.32, semente=1),
+              Pose(2.0, 2.0, -1.0, 0.0))
+    m.armado = True
+    m.comandar(4.5, 2.0, -1.0, 0.0)   # direto pelo meio do vao
+    for _ in range(400):
+        m.passo(0.05)
+    assert m.colidiu, "0,60 m de vao nao passa um drone de 0,60 m de envergadura"
+
+
+def test_um_drone_menor_passa_pelo_mesmo_vao():
+    """O contraponto: o teste de cima so vale se houver folga que passe."""
+    janelas = {"norte": Janela(offset=2.0, largura=0.60)}
+    m = Mundo(sala(4.0, janelas), Config(raio_drone=0.20, semente=1),
+              Pose(2.0, 2.0, -1.0, 0.0))
+    m.armado = True
+    m.comandar(4.5, 2.0, -1.0, 0.0)
+    for _ in range(400):
+        m.passo(0.05)
+    assert not m.colidiu
+    assert m.verdade.x == pytest.approx(4.5, abs=0.05)
+
+
 def test_depois_de_bater_o_drone_para():
     m = mundo(Config(raio_drone=0.2, semente=1))
     m.armado = True

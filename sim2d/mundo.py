@@ -32,7 +32,7 @@ import math
 import random
 from dataclasses import dataclass
 
-from .mapa import Mapa, raycast
+from .mapa import Mapa, distancia_ao_segmento, raycast
 
 
 @dataclass
@@ -189,12 +189,23 @@ class Mundo:
         self.verdade.yaw = _normalizar(self.estimada.yaw - self._acc_yaw)
 
     def _checar_colisao(self) -> None:
-        """Bateu se alguma parede esta a menos de um raio de distancia."""
-        angulos = [i * math.pi / 8 for i in range(16)]
-        alcances = raycast(self.segmentos, self.verdade.x, self.verdade.y,
-                           angulos, self.config.raio_drone * 2)
-        if any(d <= self.config.raio_drone for d in alcances):
-            self.colidiu = True
+        """
+        Bateu se alguma parede esta a menos de um raio de distancia.
+
+        Distancia PONTO-SEGMENTO, e nao raios. A primeira versao lancava 16
+        raios, e raio nao enxerga quina: um raio perpendicular a uma parede com
+        vao passa direto pelo vao, e os vizinhos batem longe. A quina do batente
+        nao era medida por nenhum deles.
+
+        Medido: um drone de raio 0.30 atravessava uma janela de 0.60 m -- folga
+        exatamente zero -- com 100% de sucesso. O simulador dizia que cabia um
+        drone que raspa nos dois batentes ao mesmo tempo.
+        """
+        r = self.config.raio_drone
+        for seg in self.segmentos:
+            if distancia_ao_segmento(seg, self.verdade.x, self.verdade.y) <= r:
+                self.colidiu = True
+                return
 
     # ── Sensores ────────────────────────────────────────────────────────────
 

@@ -290,6 +290,28 @@ def _interseccao_raio_segmento(
     return t
 
 
+def distancia_ao_segmento(seg: Segmento, x: float, y: float) -> float:
+    """
+    Distancia do ponto ao segmento -- INCLUINDO as pontas.
+
+    Existe porque medir colisao com raios nao funciona. Um raio perpendicular a
+    uma parede com vao passa direto pelo vao, e os raios vizinhos batem longe:
+    a QUINA do batente nunca e medida por nenhum deles.
+
+    Medido: um drone de raio 0.30 atravessava uma janela de 0.60 m -- folga
+    exatamente zero -- com 100% de sucesso, porque nenhum dos 16 raios chegava a
+    tocar o batente. O numero saia otimista, e otimista e o pior sentido para um
+    detector de colisao errar.
+    """
+    dx, dy = seg.x2 - seg.x1, seg.y2 - seg.y1
+    n2 = dx * dx + dy * dy
+    if n2 < 1e-18:
+        return math.hypot(x - seg.x1, y - seg.y1)
+    # Projecao do ponto no segmento, presa entre as pontas.
+    t = max(0.0, min(1.0, ((x - seg.x1) * dx + (y - seg.y1) * dy) / n2))
+    return math.hypot(x - (seg.x1 + t * dx), y - (seg.y1 + t * dy))
+
+
 def raycast(
     mapa_ou_segmentos: Mapa | Iterable[Segmento],
     x: float,
