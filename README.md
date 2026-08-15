@@ -42,7 +42,11 @@ ros2 launch sim2d sim2d.launch.py
 ros2 launch sim2d sim2d.launch.py grafico:=false deriva_por_metro:=0.02
 
 # A missão de referência (malha aberta, não lê o LIDAR) noutro terminal.
-ros2 run sim2d missao_reta --ros-args -p pontos:="[4.175,0.475, 3.50,0.475]"
+ros2 run sim2d missao_reta --ros-args -p pontos:="[1.0,0.60, 2.40,0.60]"
+
+# O mapa de uma FASE mora no pacote da fase, e não aqui.
+ros2 launch sim2d sim2d.launch.py \
+    mapa:=$(ros2 pkg prefix fase4)/share/fase4/maps/cbr2026_fase4.yaml
 ```
 
 Na janela, dois círculos: **azul** onde o drone está, **laranja** onde a missão
@@ -51,7 +55,11 @@ Na janela, dois círculos: **azul** onde o drone está, **laranja** onde a miss�
 ## O modo lote
 
 ```bash
-ros2 run sim2d lote $(ros2 pkg prefix sim2d)/share/sim2d/lotes/travessia_reta.yaml
+# Auto-teste do simulador, sem depender de missão nenhuma (~1 min).
+ros2 run sim2d lote $(ros2 pkg prefix sim2d)/share/sim2d/lotes/exemplo.yaml
+
+# A bateria de uma fase mora no pacote da fase.
+ros2 run sim2d lote $(ros2 pkg prefix fase4)/share/fase4/lotes/fase4.yaml
 ```
 
 "Funcionou" não é um resultado. Num labirinto de cômodos de 0,95 m com um drone
@@ -74,28 +82,31 @@ todas as colunas. Um lote que mede um binário que muda não está medindo nada.
 por padrão. A primeira versão mandava tudo para `/dev/null` e o lote virava um
 oráculo: três execuções falhavam e não havia como saber por quê.
 
-### O piso já medido
+### O que ele já mediu
 
-`lotes/travessia_reta.yaml`, com a missão de referência em **malha aberta** (não
-lê o LIDAR, não corrige nada), no mapa preliminar:
+As duas baterias da fase 4 (ambas em `fase4/lotes/`), no mapa preliminar do
+labirinto. O piso é a **malha aberta** — a `missao_reta`, que não lê o LIDAR e
+não corrige nada:
 
-| deriva | sucesso | onde falhou |
+| deriva da odometria | malha aberta | navegação por LIDAR |
 |---|---|---|
-| 0 | 3/3 | — |
-| 0,01 m/m | 2/3 | `corredor_1` |
-| 0,02 m/m | 0/3 | `corredor_1` (3×) |
-| 0,05 m/m | 0/3 | `estrangulamento_1`, `salao` |
+| 0 | 3/3 | 3/3 |
+| 0,01 m/m | 2/3 | **3/3** |
+| 0,02 m/m | 0/3 | **3/3** |
+| 0,05 m/m | 0/3 | **3/3** |
 
-**A malha aberta quebra entre 1 e 2 cm por metro percorrido.** E quebra com
-apenas **7 cm** de erro de localização acumulado — porque uma janela de 60 cm
-com um drone de 40 cm deixa 10 cm de folga por lado, e o percurso tem 10 m.
+**A malha aberta quebra entre 1 e 2 cm por metro percorrido**, e quebra com
+apenas **7 cm** de erro acumulado: uma janela de 60 cm com um drone de 40 cm
+deixa 10 cm de folga por lado, e o percurso tem 10 m. As colisões se concentram
+no `corredor_1`, a quarta travessia, ~6,5 m adentro — onde o erro alcança a
+folga pela primeira vez.
 
-As colisões se concentram no `corredor_1`, a quarta travessia, ~6,5 m adentro:
-é onde o erro acumulado alcança a folga pela primeira vez.
+Com o LIDAR corrigindo, as quatro colunas ficam em 100%. É a resposta à única
+pergunta que decide se a correção paga o próprio custo.
 
-Isto é o **piso**, não a meta. É contra estes números que a navegação por LIDAR
-tem de ser comparada — se ela não subir a coluna de 0,02 m/m para perto de 100%,
-não está pagando o próprio custo.
+> A coluna de 0,05 m/m deu **0/3** numa primeira medição, e era mentira: eu
+> tinha recompilado a missão no meio da bateria. É a razão de o lote hoje
+> abortar nesse caso.
 
 ## Por que a odometria pode mentir
 
@@ -119,6 +130,11 @@ Julgar pela estimada faria a taxa de sucesso subir quanto pior fosse a odometria
 
 ## O mapa
 
+Os mapas das **fases** moram no pacote da fase, e não aqui: um mapa é dado da
+missão, e uma cópia dele no simulador seria uma segunda planta para discordar da
+primeira. O `sim2d` aceita `pacote:arquivo` e resolve pelo `ament_index`. O que
+mora aqui é o `maps/exemplo.yaml`, para o simulador ter o que rodar sozinho.
+
 Paredes **derivadas** de cômodos e janelas, não listadas à mão. Cada janela tem
 `offset` ao longo da parede, porque o edital descreve janelas *"no canto
 esquerdo"* e *"na metade inferior"* — um grafo que só guardasse 0/1 mandaria o
@@ -129,7 +145,7 @@ levanta erro se estiver bloqueado. É o que pega o vizinho que esqueceu de
 declarar a mesma abertura: sem essa checagem, a parede dele continua no mapa e
 tapa o vão, sem nenhum aviso, e o drone tenta atravessar parede.
 
-> **As dimensões em `maps/cbr2026_fase4.yaml` são preliminares.** O edital dá
+> **As dimensões do mapa do labirinto (em `fase4/maps/`) são preliminares.** O edital dá
 > áreas (0,9 m², 3,7 m²) e não as medidas dos lados; os 0,95 m de lado e os
 > 0,60 m de largura de janela são suposições. **Confira com a planta oficial** —
 > sobretudo antes de concluir qualquer coisa sobre folga entre drone e parede.
@@ -144,6 +160,7 @@ tapa o vão, sem nenhum aviso, e o drone tenta atravessar parede.
 | `sim2d/vista.py` | a janela gráfica; só é importada com `grafico:=true` |
 | `sim2d/lote.py` | a bateria de execuções |
 | `sim2d/missao_reta.py` | missão de referência em malha aberta |
+| `maps/exemplo.yaml` | duas salas com janela fora do centro, para o simulador rodar sozinho |
 
 `mapa.py` e `mundo.py` não importam ROS. Mil passos de simulação cabem num teste
 de milissegundos, e é por isso que a suíte inteira roda em menos de um segundo.
