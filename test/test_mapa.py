@@ -197,13 +197,18 @@ comodos:
         carregar(caminho)
 
 
-def test_o_mapa_do_labirinto_da_cbr_e_coerente():
-    """O mapa de verdade passa por todas as validacoes."""
+def test_o_mapa_de_exemplo_e_coerente():
+    """
+    O mapa que acompanha o pacote passa por todas as validacoes.
+
+    Os mapas das FASES moram no pacote da fase -- um mapa e dado da missao, e
+    uma copia dele aqui seria uma segunda planta para discordar da primeira.
+    Este exemplo existe para o simulador ter o que rodar sozinho.
+    """
     import pathlib
     from sim2d.mapa import carregar
     raiz = pathlib.Path(__file__).resolve().parent.parent
-    mapa = carregar(str(raiz / "maps" / "cbr2026_fase4.yaml"))
-    assert len(mapa.comodos) == 6
-    # A entrada e a saida do labirinto sao janelas para fora.
-    assert "oeste" in mapa.comodos[0].janelas, "entrada pela seta vermelha"
-    assert "norte" in mapa.comodos[-1].janelas, "saida pela seta azul"
+    mapa = carregar(str(raiz / "maps" / "exemplo.yaml"))
+    assert len(mapa.comodos) == 2
+    # A janela compartilhada nao esta centrada -- e o caso que importa.
+    assert mapa.comodos[0].janelas["norte"].offset == 0.60

@@ -169,10 +169,21 @@ def _matar_grupo(p: subprocess.Popen) -> None:
 
 
 def _resolver_mapa(nome: str) -> str:
+    """
+    Caminho absoluto, aceitando `pacote:arquivo`.
+
+    Os mapas das FASES moram no pacote da fase, e nao aqui: um mapa e dado da
+    missao, e ter uma copia dele no simulador seria ter duas plantas para
+    discordar entre si. `fase4:cbr2026_fase4.yaml` resolve pelo ament_index.
+    """
     if os.path.isabs(nome) or os.path.exists(nome):
         return os.path.abspath(nome)
+
     from ament_index_python.packages import get_package_share_directory
-    return os.path.join(get_package_share_directory("sim2d"), "maps", nome)
+    pacote, _, arquivo = nome.rpartition(":")
+    if not pacote:
+        pacote, arquivo = "sim2d", nome
+    return os.path.join(get_package_share_directory(pacote), "maps", arquivo)
 
 
 def main(args=None) -> int:

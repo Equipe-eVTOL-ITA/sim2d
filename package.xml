@@ -20,9 +20,14 @@
        vem do env/<perfil>.yaml, como o resto do pip do workspace. -->
 
   <!-- ament_copyright NAO entra aqui de proposito. Ele exige o texto MIT
-       inteiro -- 19 linhas -- no topo de cada arquivo, e neste pacote sao os
+       inteiro, 19 linhas, no topo de cada arquivo, e neste pacote sao os
        docstrings que carregam o raciocinio. O LICENSE na raiz e o package.xml
-       ja dizem a mesma coisa uma vez, no lugar certo. -->
+       ja dizem a mesma coisa uma vez, no lugar certo.
+
+       (Sem travessao duplo em comentario de XML: ele e ilegal, o parser falha
+       em silencio, e o colcon rebaixa o pacote a python puro. Sem os ganchos
+       do ament, `ros2 run sim2d` responde "Package not found" com o pacote
+       instalado e visivel no disco.) -->
   <test_depend>ament_flake8</test_depend>
   <test_depend>ament_pep257</test_depend>
   <test_depend>python3-pytest</test_depend>

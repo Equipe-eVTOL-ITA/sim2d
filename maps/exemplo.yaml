@@ -1,0 +1,31 @@
+# Mapa de exemplo do sim2d: duas salas ligadas por uma janela nao centrada.
+#
+# Existe para o simulador ter o que rodar sem depender de missao nenhuma, e para
+# os testes exercitarem as validacoes contra um arquivo de verdade. Os mapas das
+# FASES moram no pacote da fase -- ver o README.
+
+comodos:
+  - id: 0
+    nome: sala
+    x: 0.0
+    y: 0.0
+    largura: 2.0     # extensao leste-oeste (y)
+    altura: 2.0      # extensao norte-sul (x)
+    janelas:
+      # Deslocada de proposito: e o caso que um grafo de 0/1 nao representa.
+      norte: {offset: 0.60, largura: 0.60}
+      oeste: {offset: 1.00, largura: 0.60}   # entrada, da para fora
+
+  - id: 1
+    nome: quarto
+    x: 2.0
+    y: 0.0
+    largura: 2.0
+    altura: 1.5
+    janelas:
+      sul:   {offset: 0.60, largura: 0.60}   # a mesma janela, do outro lado
+      leste: {offset: 0.75, largura: 0.60}   # saida, da para fora
+
+rota:
+  - {comodo: 0, saida: norte}
+  - {comodo: 1, saida: leste}

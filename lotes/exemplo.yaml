@@ -1,0 +1,31 @@
+# Lote de exemplo: a missao de referencia atravessando o mapa de exemplo.
+#
+# Serve de auto-teste do simulador inteiro -- fisica, LIDAR, contrato com o
+# PX4, veredito e o proprio lote -- em cerca de meio minuto e sem depender de
+# missao nenhuma.
+#
+# Os lotes das FASES moram no pacote da fase, junto com o mapa.
+
+missao:
+  - ros2
+  - run
+  - sim2d
+  - missao_reta
+  - --ros-args
+  - -p
+  - "tolerancia:=0.05"
+  # sala (x 0..2, y 0..2), janela norte em (2.00, 0.60); quarto (x 2..3.5,
+  # y 0..2), janela leste em (2.75, 2.00). Pernas alinhadas a um eixo.
+  - -p
+  - "pontos:=[1.0,0.60, 2.40,0.60, 2.75,0.60, 2.75,2.40]"
+
+mapa: exemplo.yaml
+timeout: 60
+repeticoes: 2
+
+fixos:
+  inicio_x: 1.0
+  inicio_y: -0.60
+  alvo_x: 2.75
+  alvo_y: 2.40
+  alvo_raio: 0.25
