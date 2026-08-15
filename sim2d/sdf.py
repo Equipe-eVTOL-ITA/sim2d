@@ -68,21 +68,71 @@ def gerar_sdf(mapa: Mapa, nome: str = "labirinto", altura: float = 1.50,
 -->
 <sdf version="1.9">
   <world name="{escape(nome)}">
-    <physics name="1ms" type="ignored">
-      <max_step_size>0.001</max_step_size>
+    <!--
+      Os valores do mundo `default` do PX4, e nao inventados: e com eles que o
+      lockstep do SITL foi ajustado.
+    -->
+    <physics type="ode">
+      <max_step_size>0.004</max_step_size>
       <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>250</real_time_update_rate>
     </physics>
 
+    <!--
+      A LISTA COMPLETA DE PLUGINS DE SENSOR, e nao so os quatro obvios.
+
+      Cada sensor do drone precisa do SISTEMA correspondente carregado NO
+      MUNDO. Sem eles o sensor existe no modelo, nao produz dado nenhum, e o
+      PX4 recusa armar com uma mensagem que nao menciona o mundo:
+
+          Preflight Fail: Accel Sensor 0 missing
+          Preflight Fail: barometer 0 missing
+          Preflight Fail: Gyro Sensor 0 missing
+          Arming denied: Resolve system health failures first
+
+      A primeira versao deste gerador trazia so Physics, UserCommands,
+      SceneBroadcaster e Sensors. Isso bastava para o mundo carregar, para o
+      `gz sdf -k` dizer "Valid" e para o LIDAR publicar. Tudo isso passou, e o
+      drone nao armava.
+
+      (Sem travessao duplo em comentario de XML: ele e ilegal. Errei isso hoje
+      no package.xml do sim2d e de novo aqui; da segunda vez o teste de XML
+      valido pegou na hora.)
+    -->
     <plugin filename="gz-sim-physics-system"
             name="gz::sim::systems::Physics"/>
     <plugin filename="gz-sim-user-commands-system"
             name="gz::sim::systems::UserCommands"/>
     <plugin filename="gz-sim-scene-broadcaster-system"
             name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-imu-system"
+            name="gz::sim::systems::Imu"/>
+    <plugin filename="gz-sim-air-pressure-system"
+            name="gz::sim::systems::AirPressure"/>
+    <plugin filename="gz-sim-magnetometer-system"
+            name="gz::sim::systems::Magnetometer"/>
+    <plugin filename="gz-sim-navsat-system"
+            name="gz::sim::systems::NavSat"/>
+    <plugin filename="gz-sim-contact-system"
+            name="gz::sim::systems::Contact"/>
+    <plugin filename="gz-sim-apply-link-wrench-system"
+            name="gz::sim::systems::ApplyLinkWrench"/>
     <plugin filename="gz-sim-sensors-system"
             name="gz::sim::systems::Sensors">
       <render_engine>ogre2</render_engine>
     </plugin>
+
+    <!--
+      Sem isto o NavSat nao tem de onde tirar latitude e longitude, e o GPS
+      simulado nao existe. Os valores sao os do mundo `default` do PX4.
+    -->
+    <spherical_coordinates>
+      <surface_model>EARTH_WGS84</surface_model>
+      <world_frame_orientation>ENU</world_frame_orientation>
+      <latitude_deg>47.397971057728974</latitude_deg>
+      <longitude_deg>8.546163739800146</longitude_deg>
+      <elevation>0</elevation>
+    </spherical_coordinates>
 
     <light type="directional" name="sol">
       <cast_shadows>false</cast_shadows>

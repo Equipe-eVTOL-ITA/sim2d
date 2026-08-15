@@ -127,6 +127,50 @@ def test_as_paredes_ficam_apoiadas_no_chao():
         assert pose[2] == pytest.approx(0.75), "centro na metade da altura"
 
 
+# ── Os plugins de sensor ────────────────────────────────────────────────────
+
+def plugins(texto):
+    raiz = ET.fromstring(texto)
+    return {p.get("filename") for p in raiz.iter("plugin")}
+
+
+def test_os_sistemas_de_sensor_estao_todos_declarados():
+    """
+    Cada sensor do drone precisa do SISTEMA correspondente carregado no MUNDO.
+
+    O defeito que este teste impede de voltar: a primeira versao do gerador
+    trazia so Physics, UserCommands, SceneBroadcaster e Sensors. O mundo
+    carregava, o `gz sdf -k` dizia "Valid", o LIDAR publicava -- e o PX4 recusava
+    armar:
+
+        Preflight Fail: Accel Sensor 0 missing
+        Preflight Fail: barometer 0 missing
+        Preflight Fail: Gyro Sensor 0 missing
+        Arming denied: Resolve system health failures first
+
+    Nenhuma dessas mensagens menciona o mundo. Quatro checagens minhas passaram
+    e a que faltava so aparecia com o SITL inteiro de pe.
+    """
+    p = plugins(gerar_sdf(mapa_assimetrico()))
+    for sistema in ("gz-sim-physics-system",
+                    "gz-sim-sensors-system",
+                    "gz-sim-imu-system",          # acelerometro e giroscopio
+                    "gz-sim-air-pressure-system",  # barometro
+                    "gz-sim-magnetometer-system",  # bussola
+                    "gz-sim-navsat-system",        # GPS
+                    "gz-sim-scene-broadcaster-system",
+                    "gz-sim-user-commands-system"):
+        assert sistema in p, f"falta {sistema}: o PX4 nao vai armar"
+
+
+def test_o_mundo_tem_coordenadas_esfericas():
+    """Sem elas o NavSat nao tem latitude, e o GPS simulado nao existe."""
+    raiz = ET.fromstring(gerar_sdf(mapa_assimetrico()))
+    esf = raiz.find(".//spherical_coordinates")
+    assert esf is not None
+    assert esf.find("world_frame_orientation").text.strip() == "ENU"
+
+
 # ── O escuro ────────────────────────────────────────────────────────────────
 
 def test_o_mundo_e_escuro_por_padrao():
