@@ -91,12 +91,17 @@ não corrige nada:
 | deriva da odometria | malha aberta | navegação por LIDAR |
 |---|---|---|
 | 0 | 3/3 | 3/3 |
-| 0,01 m/m | 2/3 | **3/3** |
+| 0,01 m/m | 1/3 | **3/3** |
 | 0,02 m/m | 0/3 | **3/3** |
 | 0,05 m/m | 0/3 | **3/3** |
 
-**A malha aberta quebra entre 1 e 2 cm por metro percorrido**, e quebra com
-apenas **7 cm** de erro acumulado: uma janela de 60 cm com um drone de 40 cm
+As duas colunas vêm do **mesmo** detector de colisão. A primeira medição usou o
+detector por raios, que não enxerga as quinas dos batentes e era otimista em até
+2 cm; refeitas com a distância ponto-segmento, a coluna do LIDAR não mudou e a da
+malha aberta piorou.
+
+**A malha aberta quebra já em 1 cm por metro percorrido**, e quebra com poucos
+centímetros de erro acumulado: uma janela de 60 cm com um drone de 40 cm
 deixa 10 cm de folga por lado, e o percurso tem 10 m. As colisões se concentram
 no `corredor_1`, a quarta travessia, ~6,5 m adentro — onde o erro alcança a
 folga pela primeira vez.
