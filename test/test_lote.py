@@ -72,3 +72,50 @@ def _vivo(pid: int) -> bool:
     except (ProcessLookupError, PermissionError):
         return False
     return True
+
+
+# ── A recompilação no meio do lote ──────────────────────────────────────────
+
+def test_o_pacote_da_missao_sai_do_comando():
+    from sim2d.lote import _pacote_da_missao
+    assert _pacote_da_missao(["ros2", "run", "fase4", "fase4"]) == "fase4"
+    assert _pacote_da_missao(["ros2", "run", "sim2d", "missao_reta", "-x"]) == "sim2d"
+    # Comando que nao e `ros2 run`: nao da para saber, e nao ha o que vigiar.
+    assert _pacote_da_missao(["python3", "minha_missao.py"]) is None
+    assert _pacote_da_missao([]) is None
+
+
+def test_a_impressao_muda_quando_um_arquivo_muda(tmp_path, monkeypatch):
+    """
+    A impressao que detecta recompilacao no meio do lote.
+
+    O DEFEITO QUE ELA IMPEDE: recompilar a missao durante uma bateria reescreve
+    o executavel enquanto ele esta sendo lancado, e as execucoes seguintes
+    morrem em dois segundos sem sair do lugar. O lote passa a medir um binario
+    diferente do que mediu ate ali, e nada na tabela denuncia isso.
+
+    Custou duas rodadas de conclusao errada -- "a fase quebra a partir de 0.05
+    de deriva" -- ate a mesma bateria, sem ninguem recompilar, dar 100%.
+    """
+    import sim2d.lote as lote
+
+    prefixo = tmp_path / "prefixo"
+    (prefixo / "lib").mkdir(parents=True)
+    alvo = prefixo / "lib" / "missao"
+    alvo.write_text("v1")
+
+    monkeypatch.setattr(
+        "ament_index_python.packages.get_package_prefix",
+        lambda _p: str(prefixo))
+
+    antes = lote._impressao_do_binario("qualquer")
+    assert antes is not None
+
+    os.utime(alvo, (antes + 10, antes + 10))
+    depois = lote._impressao_do_binario("qualquer")
+    assert depois > antes
+
+
+def test_sem_pacote_nao_ha_o_que_vigiar():
+    from sim2d.lote import _impressao_do_binario
+    assert _impressao_do_binario(None) is None

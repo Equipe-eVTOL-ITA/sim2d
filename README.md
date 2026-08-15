@@ -63,6 +63,17 @@ ela quebra**.
 Sai com código diferente de zero se alguma execução falhar, então serve de portão
 de CI sem ninguém ter de ler a tabela.
 
+**Ele aborta se o binário da missão for recompilado no meio.** Um `colcon build`
+durante a bateria reescreve o executável enquanto ele está sendo lançado: as
+execuções seguintes morrem em dois segundos sem sair do lugar, e nada na tabela
+denuncia isso. Custou duas rodadas de conclusão errada — *"a fase quebra a partir
+de 0,05 de deriva"* — até a mesma bateria, sem ninguém recompilar, dar 100% em
+todas as colunas. Um lote que mede um binário que muda não está medindo nada.
+
+**E ele guarda a saída das execuções que não deram sucesso**, em `lote_logs/`
+por padrão. A primeira versão mandava tudo para `/dev/null` e o lote virava um
+oráculo: três execuções falhavam e não havia como saber por quê.
+
 ### O piso já medido
 
 `lotes/travessia_reta.yaml`, com a missão de referência em **malha aberta** (não
