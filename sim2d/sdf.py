@@ -35,8 +35,56 @@ from xml.sax.saxutils import escape
 from .mapa import Mapa
 
 
+def gerar_modelo(mapa: Mapa, nome: str = "labirinto_fase4",
+                 altura: float = 1.50, espessura: float = 0.05) -> str:
+    """
+    Devolve o labirinto como MODELO, para ser incluido num mundo que ja existe.
+
+    E esta a forma que serve na pratica. O mundo da fase e mantido a mao pelo
+    time -- arena, banner, plataformas de decolagem e pouso -- e gerar um mundo
+    inteiro apagaria tudo isso. Aconteceu: sobrescrevi o `fase4.sdf` do
+    repositorio de modelos com um mundo so de paredes, e so percebi porque o
+    `git status` acusou o arquivo como MODIFICADO em vez de novo.
+
+    Como modelo, o labirinto entra com uma linha:
+
+        <include>
+          <uri>model://labirinto_fase4</uri>
+          <pose>x y 0 0 0 0</pose>
+        </include>
+
+    e a pose do include posiciona o labirinto dentro da arena, sem que o mapa
+    precise saber onde a arena esta.
+    """
+    # LINKS, e nao modelos aninhados. O SDF exige que um modelo tenha ao menos
+    # um `<link>` proprio, e um modelo cujo conteudo sao so outros modelos
+    # falha ao carregar o MUNDO com uma mensagem que nao diz qual modelo:
+    #
+    #     Error Code 17: A model must have at least one link.
+    #     Error Code 9: Failed to load a world.
+    corpos = [_parede(i, seg, altura, espessura, como_link=True)
+              for i, seg in enumerate(mapa.segmentos())]
+    return _sem_travessao_duplo(f"""<?xml version="1.0" ?>
+<!--
+  GERADO pelo `gerar_sdf` do sim2d, no modo modelo. NAO EDITE A MAO.
+
+  As dimensoes vem do mesmo YAML que a missao e o sim2d leem. Editar aqui cria
+  uma terceira copia da planta.
+
+  Eixos: o mapa usa x=norte, y=leste (FRD do voo); o Gazebo usa ENU. A conversao
+  esta em sim2d/sdf.py e tem teste proprio.
+-->
+<sdf version="1.9">
+  <model name="{escape(nome)}">
+    <static>true</static>
+{chr(10).join(corpos)}
+  </model>
+</sdf>
+""")
+
+
 def gerar_sdf(mapa: Mapa, nome: str = "labirinto", altura: float = 1.50,
-              espessura: float = 0.05, escuro: bool = True) -> str:
+              espessura: float = 0.05, escuro: bool = False) -> str:
     """
     Devolve o texto de um mundo SDF com as paredes derivadas do mapa.
 
@@ -49,13 +97,18 @@ def gerar_sdf(mapa: Mapa, nome: str = "labirinto", altura: float = 1.50,
     for i, seg in enumerate(mapa.segmentos()):
         corpos.append(_parede(i, seg, altura, espessura))
 
-    # Escuro de proposito: a prova acontece sem iluminacao, e um mundo claro
-    # esconderia justamente a razao de esta fase usar LIDAR em vez de camera.
-    # A luz fica declarada e fraca, em vez de ausente, para o Gazebo ainda
-    # renderizar alguma coisa para quem estiver olhando.
+    # ILUMINADO por padrao, e o escuro atras de uma opcao.
+    #
+    # A prova acontece sem luz, e a primeira versao daqui saia escura por
+    # fidelidade. So que o LIDAR nao se importa com luz nenhuma -- e esta fase
+    # nao tem camera. A escuridao nao mudava um unico numero da simulacao, e
+    # tornava impossivel VER o drone atravessando o labirinto, que e metade da
+    # razao de abrir o Gazebo em vez de rodar o sim2d.
+    #
+    # Fidelidade que nao muda resultado e so custa depuracao nao e fidelidade.
     intensidade = 0.05 if escuro else 0.8
 
-    return f"""<?xml version="1.0" ?>
+    return _sem_travessao_duplo(f"""<?xml version="1.0" ?>
 <!--
   GERADO por `ros2 run sim2d gerar_sdf`. NAO EDITE A MAO.
 
@@ -151,8 +204,9 @@ def gerar_sdf(mapa: Mapa, nome: str = "labirinto", altura: float = 1.50,
         <visual name="visual">
           <geometry><plane><normal>0 0 1</normal><size>50 50</size></plane></geometry>
           <material>
-            <ambient>0.2 0.2 0.2 1</ambient>
-            <diffuse>0.3 0.3 0.3 1</diffuse>
+            <ambient>0.15 0.28 0.12 1</ambient>
+            <diffuse>0.22 0.45 0.18 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
           </material>
         </visual>
       </link>
@@ -161,11 +215,41 @@ def gerar_sdf(mapa: Mapa, nome: str = "labirinto", altura: float = 1.50,
 {chr(10).join(corpos)}
   </world>
 </sdf>
-"""
+""")
 
 
-def _parede(i: int, seg, altura: float, espessura: float) -> str:
-    """Um segmento do mapa vira uma caixa estatica."""
+def _sem_travessao_duplo(sdf: str) -> str:
+    """
+    Recusa gerar XML com travessao duplo dentro de comentario.
+
+    E ILEGAL em XML, e nao e teoria: errei isto tres vezes num unico dia --
+    no package.xml do sim2d, no cabecalho do mundo, e no nome de uma opcao de
+    linha de comando citada num comentario. Nas tres o arquivo saiu, pareceu
+    bom, e so quebrou mais adiante.
+
+    Um gerador que pode produzir XML invalido deve recusar-se a faze-lo, em vez
+    de confiar em quem escreve o comentario.
+    """
+    import re
+    for c in re.findall(r"<!--(.*?)-->", sdf, re.S):
+        if "--" in c:
+            trecho = c.strip().splitlines()[0][:70]
+            raise ValueError(
+                "travessao duplo dentro de comentario XML, que e ilegal: "
+                f"'{trecho}'")
+    return sdf
+
+
+def _parede(i: int, seg, altura: float, espessura: float,
+            como_link: bool = False) -> str:
+    """
+    Um segmento do mapa vira uma caixa estatica.
+
+    `como_link` decide o involucro: um `<model>` proprio, para o modo mundo, ou
+    um `<link>` do modelo do labirinto, para o modo modelo. O SDF exige que todo
+    modelo tenha ao menos um link, entao um modelo feito so de modelos aninhados
+    nao carrega.
+    """
     # Centro e comprimento no referencial do MAPA.
     cx = (seg.x1 + seg.x2) / 2.0
     cy = (seg.y1 + seg.y2) / 2.0
@@ -181,12 +265,8 @@ def _parede(i: int, seg, altura: float, espessura: float) -> str:
     sx, sy = cy, cx
     yaw = math.pi / 2.0 - ang_mapa
     caixa = f"{comprimento:.4f} {espessura:.4f} {altura:.4f}"
-
-    return f"""    <model name="parede_{i:03d}">
-      <static>true</static>
-      <pose>{sx:.4f} {sy:.4f} {altura / 2.0:.4f} 0 0 {yaw:.6f}</pose>
-      <link name="link">
-        <collision name="collision">
+    pose = f"{sx:.4f} {sy:.4f} {altura / 2.0:.4f} 0 0 {yaw:.6f}"
+    corpo = f"""        <collision name="collision">
           <geometry><box><size>{caixa}</size></box></geometry>
         </collision>
         <visual name="visual">
@@ -195,7 +275,19 @@ def _parede(i: int, seg, altura: float, espessura: float) -> str:
             <ambient>0.35 0.32 0.28 1</ambient>
             <diffuse>0.45 0.42 0.38 1</diffuse>
           </material>
-        </visual>
+        </visual>"""
+
+    if como_link:
+        return f"""    <link name="parede_{i:03d}">
+      <pose>{pose}</pose>
+{corpo}
+    </link>"""
+
+    return f"""    <model name="parede_{i:03d}">
+      <static>true</static>
+      <pose>{pose}</pose>
+      <link name="link">
+{corpo}
       </link>
     </model>"""
 
@@ -216,12 +308,22 @@ def main(args=None) -> int:
                     help="altura das paredes, em metros (SUPOSICAO)")
     ap.add_argument("--espessura", type=float, default=0.05,
                     help="espessura das paredes; entra na folga das janelas")
-    ap.add_argument("--claro", action="store_true",
-                    help="mundo iluminado; o padrao e escuro, como a prova")
+    ap.add_argument("--escuro", action="store_true",
+                    help="mundo sem luz, como a prova. O padrao e ILUMINADO: o "
+                         "LIDAR nao se importa com luz, esta fase nao tem "
+                         "camera, e no escuro nao da para ver o drone voando.")
+    ap.add_argument("--modelo", action="store_true",
+                    help="gera um MODELO para incluir num mundo existente, em "
+                         "vez de um mundo inteiro. E o que serve quando o mundo "
+                         "da fase ja tem arena e plataformas mantidas a mao.")
     ns = ap.parse_args(args)
 
     mapa = carregar(_resolver_mapa(ns.mapa))
-    texto = gerar_sdf(mapa, ns.nome, ns.altura, ns.espessura, escuro=not ns.claro)
+    if ns.modelo:
+        texto = gerar_modelo(mapa, ns.nome, ns.altura, ns.espessura)
+    else:
+        texto = gerar_sdf(mapa, ns.nome, ns.altura, ns.espessura,
+                          escuro=ns.escuro)
 
     if ns.saida:
         with open(ns.saida, "w", encoding="utf-8") as f:

@@ -173,16 +173,80 @@ def test_o_mundo_tem_coordenadas_esfericas():
 
 # ── O escuro ────────────────────────────────────────────────────────────────
 
-def test_o_mundo_e_escuro_por_padrao():
+def test_o_mundo_e_iluminado_por_padrao():
     """
-    A prova acontece sem iluminacao.
+    Fidelidade que nao muda resultado e so custa depuracao nao e fidelidade.
 
-    Um mundo claro esconderia justamente a razao de esta fase usar LIDAR em vez
-    de camera -- e o teste em Gazebo pareceria mais facil do que a arena e.
+    A prova acontece sem luz, e a primeira versao gerava o mundo escuro por
+    isso. So que o LIDAR nao se importa com luz, e esta fase nao tem camera: a
+    escuridao nao mudava um unico numero da simulacao, e tornava impossivel VER
+    o drone atravessando o labirinto -- que e metade da razao de abrir o Gazebo
+    em vez de rodar o sim2d.
+
+    O escuro continua disponivel, atras de uma opcao.
     """
     raiz = ET.fromstring(gerar_sdf(mapa_assimetrico()))
-    difuso = raiz.find(".//light/diffuse").text.split()
-    assert float(difuso[0]) < 0.1
+    assert float(raiz.find(".//light/diffuse").text.split()[0]) > 0.5
 
-    claro = ET.fromstring(gerar_sdf(mapa_assimetrico(), escuro=False))
-    assert float(claro.find(".//light/diffuse").text.split()[0]) > 0.5
+    escuro = ET.fromstring(gerar_sdf(mapa_assimetrico(), escuro=True))
+    assert float(escuro.find(".//light/diffuse").text.split()[0]) < 0.1
+
+
+def test_o_chao_e_de_grama():
+    """Verde, e nao cinza: da para saber de relance se o mundo e o certo."""
+    raiz = ET.fromstring(gerar_sdf(mapa_assimetrico()))
+    for m in raiz.iter("model"):
+        if m.get("name") != "chao":
+            continue
+        d = [float(v) for v in m.find(".//diffuse").text.split()[:3]]
+        assert d[1] > d[0] and d[1] > d[2], f"o verde tem de dominar: {d}"
+        return
+    raise AssertionError("o mundo nao tem chao")
+
+
+# ── O travessao duplo ───────────────────────────────────────────────────────
+
+def test_o_gerador_recusa_travessao_duplo_em_comentario():
+    """
+    Um gerador que PODE produzir XML invalido deve recusar-se a faze-lo.
+
+    Travessao duplo dentro de comentario e ilegal em XML. Errei isso TRES VEZES
+    num unico dia -- no package.xml do sim2d, no cabecalho do mundo, e no nome
+    de uma opcao de linha de comando citada num comentario. Nas tres o arquivo
+    saiu, pareceu bom, e so quebrou mais adiante: no package.xml o colcon
+    rebaixou o pacote e `ros2 run` respondeu "Package not found".
+
+    Depender de quem escreve o comentario lembrar disso ja se mostrou ruim tres
+    vezes. Agora o gerador confere.
+    """
+    from sim2d.sdf import _sem_travessao_duplo
+    import pytest as _pt
+
+    with _pt.raises(ValueError, match="travessao duplo"):
+        _sem_travessao_duplo("<sdf><!-- um traco " + "-" * 2 + " duplo --></sdf>")
+
+    # E o caso legitimo passa.
+    assert _sem_travessao_duplo("<sdf><!-- comentario normal --></sdf>")
+
+
+def test_as_duas_saidas_passam_pela_guarda():
+    """Modelo e mundo, os dois."""
+    from sim2d.sdf import gerar_modelo
+    ET.fromstring(gerar_modelo(mapa_assimetrico()))
+    ET.fromstring(gerar_sdf(mapa_assimetrico()))
+
+
+def test_o_modelo_e_estatico_e_nao_traz_mundo():
+    """
+    O labirinto como MODELO, para conviver com a arena que o time mantem a mao.
+
+    Gerar um mundo inteiro apagaria arena, banner e as plataformas de decolagem
+    e pouso. Aconteceu: sobrescrevi o fase4.sdf do repositorio de modelos, e so
+    percebi porque o `git status` acusou o arquivo como MODIFICADO em vez de
+    novo.
+    """
+    from sim2d.sdf import gerar_modelo
+    raiz = ET.fromstring(gerar_modelo(mapa_assimetrico()))
+    assert raiz.find("world") is None, "modelo nao carrega mundo junto"
+    modelo = raiz.find("model")
+    assert modelo.find("static").text.strip() == "true"
