@@ -77,7 +77,8 @@ class Vista:
         for i, d in enumerate(alcances):
             if math.isinf(d):
                 continue
-            ang = v.yaw + ang_min + i * inc
+            # `yaw - a`: a mesma convencao anti-horaria de Mundo.scan().
+            ang = v.yaw - (ang_min + i * inc)
             xs.append(v.y + d * math.sin(ang))
             ys.append(v.x + d * math.cos(ang))
         self.raios.set_data(xs, ys)

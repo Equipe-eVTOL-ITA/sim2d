@@ -217,12 +217,29 @@ class Mundo:
         montado nele. Quem consome precisa somar a guinada para ter angulos de
         mundo -- e errar isso e uma das formas mais faceis de o algoritmo de
         centralizacao dar numeros plausiveis e errados.
+
+        ANTI-HORARIO, y para a ESQUERDA -- o padrao do `sensor_msgs/LaserScan`
+        (REP-103), e o que o LIDAR do Gazebo publica de verdade.
+
+        Daqui sai o `yaw - a` abaixo, e nao `yaw + a`. O mapa esta em NED (x
+        norte, y leste), onde o angulo cresce do norte para o leste, ou seja no
+        sentido HORARIO visto de cima. Um angulo de corpo anti-horario `a`
+        aponta, portanto, para o rumo NED `yaw - a`.
+
+        ESTE SIMULADOR JA ESPELHOU A REALIDADE, e custou um voo. Ele emitia
+        `yaw + a`, o `scan_fit` lia na mesma convencao trocada, e os testes
+        dele tambem: os tres concordavam entre si. Contra o Gazebo o sinal do
+        residuo de guinada inverteu, a centralizacao passou a comandar o DOBRO
+        do desalinhamento, e o drone girou ate colidir em meio segundo.
+
+        A licao e a razao de existir deste comentario: um simulador que erra a
+        convencao do sensor nao acusa nada -- ele valida o erro.
         """
         n = self.config.lidar_n_raios
         inc = 2.0 * math.pi / n
         ang_min = -math.pi
 
-        angulos_mundo = [self.verdade.yaw + ang_min + i * inc for i in range(n)]
+        angulos_mundo = [self.verdade.yaw - (ang_min + i * inc) for i in range(n)]
         alcances = raycast(self.segmentos, self.verdade.x, self.verdade.y,
                            angulos_mundo, self.config.lidar_alcance)
 
